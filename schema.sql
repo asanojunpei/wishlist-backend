@@ -1,0 +1,7 @@
+-- 欲しいもの・買いたいものリスト用テーブル
+CREATE TABLE IF NOT EXISTS wishes (
+  id SERIAL PRIMARY KEY,
+  item_name VARCHAR(255) NOT NULL,
+  price INTEGER NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

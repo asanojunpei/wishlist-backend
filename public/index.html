@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wishlist テスト画面</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; background-color: #f9f9f9; }
+    h1 { color: #333; border-bottom: 2px solid #ccc; padding-bottom: 10px; }
+    form { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 30px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; }
+    input[type="text"], input[type="number"] { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+    button { background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    ul { list-style: none; padding: 0; }
+    li { background: white; padding: 15px; margin-bottom: 10px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+    .delete-btn { background: #dc3545; font-size: 0.8em; padding: 5px 10px; }
+    .delete-btn:hover { background: #c82333; }
+  </style>
+</head>
+<body>
+
+  <h1>🎁 欲しいものリスト (テスト画面)</h1>
+
+  <!-- 追加用フォーム -->
+  <form id="wish-form">
+    <div class="form-group">
+      <label for="itemName">商品名</label>
+      <input type="text" id="itemName" placeholder="例: ワイヤレスイヤホン" required>
+    </div>
+    <div class="form-group">
+      <label for="price">金額 (円)</label>
+      <input type="number" id="price" placeholder="例: 15000" required>
+    </div>
+    <button type="submit">リストに追加する</button>
+  </form>
+
+  <h2>現在の欲しいもの一覧</h2>
+  <ul id="wish-list">
+    <!-- ここにデータが追加されます -->
+  </ul>
+
+  <script>
+    const API_URL = '/api/wishes';
+    const wishForm = document.getElementById('wish-form');
+    const wishList = document.getElementById('wish-list');
+
+    // 1. 一覧取得 (GET)
+    async function fetchWishes() {
+      try {
+        const response = await fetch(API_URL);
+        const data = await response.json();
+        
+        wishList.innerHTML = ''; // 一度リストを空にする
+        
+        data.forEach(wish => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <div>
+              <strong>${wish.item_name}</strong> - ${wish.price.toLocaleString()}円
+            </div>
+            <button class="delete-btn" onclick="deleteWish(${wish.id})">削除</button>
+          `;
+          wishList.appendChild(li);
+        });
+      } catch (error) {
+        console.error('データの取得に失敗しました:', error);
+      }
+    }
+
+    // 2. データ追加 (POST)
+    wishForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const item_name = document.getElementById('itemName').value;
+      const price = parseInt(document.getElementById('price').value, 10);
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ item_name, price })
+        });
+
+        if (response.ok) {
+          // 入力欄をクリアして一覧を再読み込み
+          document.getElementById('itemName').value = '';
+          document.getElementById('price').value = '';
+          fetchWishes();
+        } else {
+          alert('追加に失敗しました');
+        }
+      } catch (error) {
+        console.error('データの送信に失敗しました:', error);
+      }
+    });
+
+    // 3. データ削除 (DELETE)
+    async function deleteWish(id) {
+      if (!confirm('本当に削除しますか？')) return;
+
+      try {
+        const response = await fetch(`${API_URL}/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (response.ok) {
+          fetchWishes(); // 一覧を再読み込み
+        } else {
+          alert('削除に失敗しました');
+        }
+      } catch (error) {
+        console.error('データの削除に失敗しました:', error);
+      }
+    }
+
+    // 画面を開いたときに一覧を読み込む
+    fetchWishes();
+  </script>
+</body>
+</html>
